@@ -1,0 +1,15 @@
+
+{
+  "app": "phonepe",
+  "displayName": "PhonePe",
+  "markers": [
+    "phonepe",
+    "phone pe"
+  ],
+  "genericMarkers": [
+    "payment successful",
+    "paid to",
+    "transaction details",
+    "upi transaction id"
+  ]
+}

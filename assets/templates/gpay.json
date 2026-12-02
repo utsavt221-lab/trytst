@@ -1,0 +1,16 @@
+
+{
+  "app": "gpay",
+  "displayName": "Google Pay",
+  "markers": [
+    "google pay",
+    "googlepay",
+    "g pay"
+  ],
+  "genericMarkers": [
+    "payment successful",
+    "paid to",
+    "upi transaction id",
+    "transaction details"
+  ]
+}

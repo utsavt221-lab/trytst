@@ -1,0 +1,16 @@
+
+{
+  "app": "paytm",
+  "displayName": "Paytm",
+  "markers": [
+    "paytm",
+    "paytm upi"
+  ],
+  "genericMarkers": [
+    "payment successful",
+    "paid to",
+    "transaction details",
+    "upi transaction id"
+  ]
+}
+
