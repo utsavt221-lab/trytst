@@ -73,6 +73,59 @@ void main() {
     expect(await classifyApp(prepared, doc), 'gpay');
   });
 
+  test(
+    'A standalone brand in account details has no footer priority',
+    () async {
+      const doc = OcrDoc([
+        OcrLine('Sent via Google Pay', 0.1, 0.4, 0.6, 0.03),
+        OcrLine('Paytm', 0.1, 0.65, 0.2, 0.03),
+      ]);
+
+      expect(await classifyApp(prepared, doc), 'unknown');
+    },
+  );
+
+  test(
+    'Explicit issuer branding wins over a brand above the last row',
+    () async {
+      const doc = OcrDoc([
+        OcrLine('Paytm', 0.1, 0.88, 0.2, 0.03),
+        OcrLine('Transaction details', 0.1, 0.94, 0.5, 0.03),
+        OcrLine('Powered by G Pay', 0.1, 0.7, 0.4, 0.03),
+      ]);
+
+      expect(await classifyApp(prepared, doc), 'gpay');
+    },
+  );
+
+  test('Paytm UPI is recognized as a footer brand', () async {
+    const doc = OcrDoc([
+      OcrLine('Paytm UPI', 0.4, 0.95, 0.2, 0.03),
+      OcrLine('PhonePe', 0.1, 0.45, 0.2, 0.03),
+    ]);
+
+    expect(await classifyApp(prepared, doc), 'paytm');
+  });
+
+  test('Two brands on the same footer row leave the issuer unknown', () async {
+    const doc = OcrDoc([
+      OcrLine('Paytm UPI', 0.1, 0.95, 0.2, 0.03),
+      OcrLine('PhonePe', 0.5, 0.95, 0.2, 0.03),
+    ]);
+
+    expect(await classifyApp(prepared, doc), 'unknown');
+  });
+
+  test('Brand names inside UPI addresses do not identify the issuer', () async {
+    const account = OcrLine('UPI ID: phonepe.merchant@paytm', 0, 0.4, 1, 0.03);
+    expect(await classifyApp(prepared, const OcrDoc([account])), 'unknown');
+    const doc = OcrDoc([
+      account,
+      OcrLine('From account on Google Pay', 0, 0.5, 1, 0.03),
+    ]);
+    expect(await classifyApp(prepared, doc), 'gpay');
+  });
+
   test('Generic payment text cannot match part of a brand name', () async {
     const doc = OcrDoc([OcrLine('Processing payment', 0, 0.4, 1, 0.1)]);
     expect(await classifyApp(prepared, doc), 'unknown');

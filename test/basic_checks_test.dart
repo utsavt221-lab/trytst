@@ -43,6 +43,37 @@ void main() {
     expect(checks[1].score, 0.7);
   });
 
+  test('Payee and payer fields do not establish completion', () async {
+    for (final field in ['Paid to Merchant', 'Paid by Customer']) {
+      final checks = await runBasicChecks(
+        prepared,
+        makeDoc('Google Pay\n₹100\n$field'),
+        'gpay',
+      );
+
+      expect(checks[1].score, 0.7, reason: field);
+    }
+  });
+
+  test('Explicit paid statuses still indicate completion', () async {
+    for (final status in [
+      'Paid',
+      'Status: Paid',
+      'Paid ₹100 to Merchant',
+      'You paid Merchant',
+      'Paid successfully',
+      'Payment successful',
+    ]) {
+      final checks = await runBasicChecks(
+        prepared,
+        makeDoc('Google Pay\n₹100\n$status'),
+        'gpay',
+      );
+
+      expect(checks[1].score, 0, reason: status);
+    }
+  });
+
   test('Missing both fields triggers review', () async {
     final checks = await runBasicChecks(
       prepared,
@@ -102,4 +133,21 @@ void main() {
       expect(checks[1].score, 0);
     },
   );
+
+  test('An explicit failure takes precedence over positive text', () async {
+    for (final status in [
+      'Payment could not be completed',
+      "Transaction wasn't successful",
+      'Payment has not been processed',
+    ]) {
+      final checks = await runBasicChecks(
+        prepared,
+        makeDoc('Google Pay\n₹100\nPaid\n$status'),
+        'gpay',
+      );
+
+      expect(checks[1].score, 0.7, reason: status);
+      expect(checks[1].reason, contains('incomplete payment'));
+    }
+  });
 }
