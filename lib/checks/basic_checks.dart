@@ -1,5 +1,10 @@
 import '../pipeline/types.dart';
 
+final rupeeAmount = RegExp(
+  r'(?:₹|\b(?:rs\.?|inr))\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?',
+  caseSensitive: false,
+);
+
 Future<List<Check>> runBasicChecks(
   Prepared prepared,
   OcrDoc doc,
@@ -7,8 +12,7 @@ Future<List<Check>> runBasicChecks(
 ) async {
   final text = doc.text.toLowerCase();
 
-  const amount = r'(?:₹|\b(?:rs\.?|inr))\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?';
-  final hasAmount = RegExp(amount).hasMatch(text);
+  final hasAmount = rupeeAmount.hasMatch(text);
 
   const incomplete =
       r'(?:pending|processing|failed|unsuccessful|declined|cancelled|canceled|'
@@ -27,7 +31,7 @@ Future<List<Check>> runBasicChecks(
     r'|^paid[.!]?$'
     r'|\b(?:you|successfully)\s+paid\b|\bpaid\s+successfully\b'
     r'|\b(?:payment|transaction|status)\s*[:-]?\s*(?:(?:is|was)\s+)?paid\b'
-    '|\\bpaid\\s*$amount',
+    '|\\bpaid\\s*${rupeeAmount.pattern}',
   );
   final hasCompletedStatus =
       !hasIncompleteStatus &&
