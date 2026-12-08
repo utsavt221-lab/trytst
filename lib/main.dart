@@ -61,10 +61,10 @@ class _ScreenshotDetectorPageState extends State<ScreenshotDetectorPage> {
   String? _error;
   Verdict? _verdict;
 
-  Future<Uint8List> _loadSample() async {
-    final data = await rootBundle.load('test_images/gpay_sample.jpeg');
+  Future<void> _scanSample(String assetPath) => _scan(() async {
+    final data = await rootBundle.load(assetPath);
     return Uint8List.sublistView(data);
-  }
+  });
 
   Future<void> _scan(Future<Uint8List?> Function() load) async {
     if (_busy) return;
@@ -112,8 +112,16 @@ class _ScreenshotDetectorPageState extends State<ScreenshotDetectorPage> {
                   child: const Text('Choose screenshot'),
                 ),
                 OutlinedButton(
-                  onPressed: _busy ? null : () => _scan(_loadSample),
+                  onPressed: _busy
+                      ? null
+                      : () => _scanSample('test_images/gpay_sample.jpeg'),
                   child: const Text('Try Google Pay sample'),
+                ),
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _scanSample('test_images/paytm_sample.jpeg'),
+                  child: const Text('Try Paytm sample'),
                 ),
               ],
             ),

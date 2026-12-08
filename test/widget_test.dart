@@ -9,13 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('Home offers a screenshot picker and the Google Pay sample', (
+  testWidgets('Home offers a screenshot picker and both receipt samples', (
     tester,
   ) async {
     await tester.pumpWidget(const MyApp());
 
     expect(find.text('Choose screenshot'), findsOneWidget);
     expect(find.text('Try Google Pay sample'), findsOneWidget);
+    expect(find.text('Try Paytm sample'), findsOneWidget);
   });
 
   testWidgets(

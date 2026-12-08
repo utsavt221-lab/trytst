@@ -5,6 +5,16 @@ final rupeeAmount = RegExp(
   caseSensitive: false,
 );
 
+const _numberWord =
+    r'(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|'
+    r'twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|'
+    r'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)';
+const _scaleWord = r'(?:hundred|thousand|lakh|crore)';
+final _writtenRupees = RegExp(
+  '^$_numberWord(?:[ -]+(?:and[ -]+)?(?:$_numberWord|$_scaleWord))*'
+  r' +rupees?(?: +only)?[.]?$',
+);
+
 Future<List<Check>> runBasicChecks(
   Prepared prepared,
   OcrDoc doc,
@@ -12,7 +22,11 @@ Future<List<Check>> runBasicChecks(
 ) async {
   final text = doc.text.toLowerCase();
 
-  final hasAmount = rupeeAmount.hasMatch(text);
+  // Paytm prints the amount in words on its own line below the numeric amount.
+  final hasAmount =
+      rupeeAmount.hasMatch(text) ||
+      (app == 'paytm' &&
+          text.split('\n').any((line) => _writtenRupees.hasMatch(line.trim())));
 
   const incomplete =
       r'(?:pending|processing|failed|unsuccessful|declined|cancelled|canceled|'
@@ -25,13 +39,17 @@ Future<List<Check>> runBasicChecks(
     '(?:(?:is|was|has(?:\\s+been)?)\\s+)?(?:still\\s+)?$incomplete\\b',
     multiLine: true,
   ).hasMatch(text);
-  // “Paid to” and “Paid by” label the parties even on failed receipts.
+  // A bare outcome belongs on its own (or after the amount). A payee name
+  // such as “Success Stores” can otherwise look like a successful payment.
+  const outcome = r'(?:completed|successful|success|paid)\b';
   final completion = RegExp(
-    r'\b(?:completed|successful|success)\b'
-    r'|^paid[.!]?$'
-    r'|\b(?:you|successfully)\s+paid\b|\bpaid\s+successfully\b'
-    r'|\b(?:payment|transaction|status)\s*[:-]?\s*(?:(?:is|was)\s+)?paid\b'
-    '|\\bpaid\\s*${rupeeAmount.pattern}',
+    '(?:^|${rupeeAmount.pattern}\\s+)$outcome'
+    r'(?:\s+successfully)?[.!]?$'
+    r'|^(?:your\s+)?(?:(?:payment|transaction)(?:\s+status)?|status)\b\s*[:-]?\s*'
+    r'(?:(?:is|was|has\s+been)\s+)?(?:successfully\s+)?'
+    '$outcome'
+    r'|^(?:you|successfully)\s+paid\b|^paid\s+successfully\b'
+    '|^paid\\s*${rupeeAmount.pattern}',
   );
   final hasCompletedStatus =
       !hasIncompleteStatus &&

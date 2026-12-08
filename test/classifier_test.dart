@@ -107,13 +107,49 @@ void main() {
     expect(await classifyApp(prepared, doc), 'paytm');
   });
 
-  test('Two brands on the same footer row leave the issuer unknown', () async {
+  test('A Paytm header outweighs an inline recipient app', () async {
     const doc = OcrDoc([
-      OcrLine('Paytm UPI', 0.1, 0.95, 0.2, 0.03),
-      OcrLine('PhonePe', 0.5, 0.95, 0.2, 0.03),
+      OcrLine('Recipient on PhonePe', 0.2, 0.26, 0.6, 0.03),
+      OcrLine('Paytm', 0.4, 0.08, 0.2, 0.05),
+    ]);
+
+    expect(await classifyApp(prepared, doc), 'paytm');
+  });
+
+  test('A Google Pay footer takes precedence over a Paytm header', () async {
+    const doc = OcrDoc([
+      OcrLine('Google Pay', 0.4, 0.96, 0.2, 0.03),
+      OcrLine('Paytm', 0.4, 0.08, 0.2, 0.05),
+    ]);
+
+    expect(await classifyApp(prepared, doc), 'gpay');
+  });
+
+  test('Only the recipient app is visible on a cropped receipt', () async {
+    const doc = OcrDoc([
+      OcrLine('recipient@axl on PhonePe', 0.2, 0.26, 0.6, 0.03),
+      OcrLine('Paid Successfully', 0.35, 0.58, 0.3, 0.03),
     ]);
 
     expect(await classifyApp(prepared, doc), 'unknown');
+  });
+
+  test('Two brands on the same footer row leave the issuer unknown', () async {
+    const doc = OcrDoc([
+      OcrLine('Paytm UPI', 0.1, 0.95, 0.2, 0.03),
+      OcrLine('PhonePe', 0.5, 0.954, 0.2, 0.03),
+    ]);
+
+    expect(await classifyApp(prepared, doc), 'unknown');
+  });
+
+  test('A Google Pay footer below another brand keeps its priority', () async {
+    const doc = OcrDoc([
+      OcrLine('Google Pay', 0.4, 0.95, 0.2, 0.03),
+      OcrLine('Paytm', 0.1, 0.91, 0.2, 0.03),
+    ]);
+
+    expect(await classifyApp(prepared, doc), 'gpay');
   });
 
   test('Brand names inside UPI addresses do not identify the issuer', () async {

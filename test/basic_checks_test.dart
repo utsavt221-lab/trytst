@@ -44,7 +44,14 @@ void main() {
   });
 
   test('Payee and payer fields do not establish completion', () async {
-    for (final field in ['Paid to Merchant', 'Paid by Customer']) {
+    for (final field in [
+      'Paid to Merchant',
+      'Paid by Customer',
+      'Paid to Success Stores',
+      'Paid by Successful Traders',
+      'Completed Projects',
+      'UPI ID: success@paytm',
+    ]) {
       final checks = await runBasicChecks(
         prepared,
         makeDoc('Google Pay\n₹100\n$field'),
@@ -55,7 +62,7 @@ void main() {
     }
   });
 
-  test('Explicit paid statuses still indicate completion', () async {
+  test('Explicit payment statuses still indicate completion', () async {
     for (final status in [
       'Paid',
       'Status: Paid',
@@ -63,6 +70,11 @@ void main() {
       'You paid Merchant',
       'Paid successfully',
       'Payment successful',
+      'Completed successfully',
+      'Your transaction has been completed',
+      'Status: Success',
+      'Payment status: Successful',
+      'Payment was successfully completed',
     ]) {
       final checks = await runBasicChecks(
         prepared,
@@ -83,6 +95,30 @@ void main() {
 
     expect(checks[0].score, 0.7);
     expect(checks[1].score, 0.7);
+  });
+
+  test('A Paytm receipt with a failed status still requires review', () async {
+    final checks = await runBasicChecks(
+      prepared,
+      makeDoc('Paytm\n₹1\nOne Rupees\nPayment failed'),
+      'paytm',
+    );
+
+    expect(checks.singleWhere((check) => check.id == 'amount').score, 0);
+    expect(
+      checks.singleWhere((check) => check.id == 'status').reason,
+      contains('incomplete payment'),
+    );
+  });
+
+  test('Paytm reference and account digits cannot supply an amount', () async {
+    final checks = await runBasicChecks(
+      prepared,
+      makeDoc('Paytm\nPaid Successfully\nBank - 1234\nRef No: 1234 5678 9012'),
+      'paytm',
+    );
+
+    expect(checks.singleWhere((check) => check.id == 'amount').score, 0.7);
   });
 
   test('Digits following the word Orders are not a rupee amount', () async {
