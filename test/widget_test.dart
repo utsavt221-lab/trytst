@@ -10,23 +10,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('Home offers a screenshot picker and both receipt samples', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MyApp());
+  testWidgets(
+    'Home offers a screenshot picker and one sample per app',
+    (tester) async {
+      await tester.pumpWidget(const MyApp());
 
-    expect(find.text('Choose screenshot'), findsOneWidget);
-    expect(find.text('Try Google Pay sample'), findsOneWidget);
-    expect(find.text('Try Paytm sample'), findsOneWidget);
-  }, variant: TargetPlatformVariant.mobile(), skip: kIsWeb);
+      expect(find.text('Choose screenshot'), findsOneWidget);
+      expect(find.text('Try Google Pay sample'), findsOneWidget);
+      expect(find.text('Try Paytm sample'), findsOneWidget);
+      expect(find.text('Try PhonePe sample'), findsOneWidget);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+    skip: kIsWeb,
+  );
 
   testWidgets('Desktop directs users to the mobile scanner', (tester) async {
     await tester.pumpWidget(const MyApp());
 
-    expect(find.text('Open the Android or iOS app to scan a screenshot.'), findsOneWidget);
+    expect(
+      find.text('Open the Android or iOS app to scan a screenshot.'),
+      findsOneWidget,
+    );
     expect(find.text('Choose screenshot'), findsNothing);
     expect(find.text('Try Google Pay sample'), findsNothing);
     expect(find.text('Try Paytm sample'), findsNothing);
+    expect(find.text('Try PhonePe sample'), findsNothing);
   }, variant: TargetPlatformVariant.desktop());
 
   testWidgets(

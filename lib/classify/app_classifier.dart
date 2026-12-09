@@ -7,11 +7,31 @@ import '../pipeline/types.dart';
 
 const _headerEndY = 0.2;
 const _footerStartY = 0.85;
-const _poweredBy = 'powered by ';
 const _upiAddress = r'[\w.+-]*@[\w.-]+';
 
 String _normalize(String text) =>
     text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+// The PhonePe summary omits its name. Its Split Expense action sits above a
+// single row containing View Details on the left and Share Receipt on the right.
+bool _hasPhonePeSummary(List<OcrLine> lines) {
+  OcrLine? heading, split, details, share;
+  for (final line in lines) {
+    final label = _normalize(line.text);
+    if (label == 'payment successful') heading = line;
+    if (label.contains('split expense')) split = line;
+    if (label.contains('view details')) details = line;
+    if (label.contains('share receipt')) share = line;
+  }
+  if (heading == null || split == null || details == null || share == null) {
+    return false;
+  }
+  return heading.y < split.y &&
+      split.y < math.min(details.y, share.y) &&
+      details.x <= share.x &&
+      details.y < share.y + share.h &&
+      share.y < details.y + details.h;
+}
 
 Future<String> classifyApp(Prepared p, OcrDoc doc) async {
   // Only the last text row in the footer can override other app mentions.
@@ -21,16 +41,14 @@ Future<String> classifyApp(Prepared p, OcrDoc doc) async {
   });
   final headerLabels = <String>{};
   final footerLabels = <String>{};
-  final issuerLabels = <String>{};
+  final labels = <String>{};
   for (final line in doc.lines) {
     final label = _normalize(line.text);
+    labels.add(label);
     if (line.y <= _headerEndY) headerLabels.add(label);
     // Adjacent labels on the same row can have slightly different OCR boxes.
     if (line.y >= _footerStartY && line.y + line.h / 2 >= lastRowY) {
       footerLabels.add(label);
-    }
-    if (label.startsWith(_poweredBy)) {
-      issuerLabels.add(label.substring(_poweredBy.length));
     }
   }
 
@@ -52,7 +70,14 @@ Future<String> classifyApp(Prepared p, OcrDoc doc) async {
     }.map(_normalize).toList()..sort((a, b) => b.length.compareTo(a.length));
     if (markers.any(headerLabels.contains)) headerApps.add(app);
     if (markers.any(footerLabels.contains)) footerApps.add(app);
-    if (markers.any(issuerLabels.contains)) issuerApps.add(app);
+    if (markers.any(
+      (marker) =>
+          labels.contains('powered by $marker') ||
+          labels.contains('$marker transaction id') ||
+          labels.contains('contact $marker support'),
+    )) {
+      issuerApps.add(app);
+    }
     final pattern = RegExp(
       r'\b(?:' + markers.map(RegExp.escape).join('|') + r')\b',
     );
@@ -76,5 +101,6 @@ Future<String> classifyApp(Prepared p, OcrDoc doc) async {
   for (final apps in [footerApps, issuerApps, headerApps]) {
     if (apps.isNotEmpty) return apps.length == 1 ? apps.single : 'unknown';
   }
+  if (_hasPhonePeSummary(doc.lines)) return 'phonepe';
   return tied ? 'unknown' : bestApp;
 }

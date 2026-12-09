@@ -60,21 +60,16 @@ class Pipeline {
     final doc = await timings.measure('ocr', () => ocr(p));
     final app = await timings.measure('classify', () => classify(p, doc));
 
-    if (app == 'unknown') {
-      return Verdict(
-        label: Label.suspicious,
-        confidence: 0.5,
-        reasons: ['Payment app could not be identified.'],
-        app: app,
-        timingsMs: timings.values,
-        extractedText: doc.text,
-      );
-    }
-
-    final foundChecks = await timings.measure(
-      'checks',
-      () => checks(p, doc, app),
-    );
+    final foundChecks = [
+      if (app == 'unknown')
+        const Check(
+          'app',
+          0,
+          'Payment app could not be identified. Include the app name in the screenshot.',
+          needsRetake: true,
+        ),
+      ...await timings.measure('checks', () => checks(p, doc, app)),
+    ];
 
     final verdict = fuse(foundChecks);
 
@@ -93,31 +88,32 @@ class Pipeline {
 Verdict fuse(List<Check> checks) {
   if (checks.isEmpty) {
     return const Verdict(
-      label: Label.suspicious,
-      confidence: 0.5,
-      reasons: ['No security checks were performed.'],
+      label: Label.retake,
+      confidence: 0.0,
+      reasons: ['No checks were available. Try a full payment screenshot.'],
       app: 'unknown',
       timingsMs: {},
     );
   }
 
-  final hardFails = checks.where((c) => c.hardFail).toList();
-
+  final suspicious = checks
+      .where((c) => c.hardFail || (!c.needsRetake && c.score >= kSuspiciousAt))
+      .toList();
+  final missing = checks.where((c) => c.needsRetake).toList();
   final worstScore = checks.map((c) => c.score).reduce(math.max);
-
-  final reasons = hardFails.isNotEmpty
-      ? hardFails.map((c) => c.reason).toList()
-      : checks
-            .where((c) => c.score >= kSuspiciousAt)
-            .map((c) => c.reason)
-            .toList();
+  final label = suspicious.isNotEmpty
+      ? Label.suspicious
+      : missing.isNotEmpty
+      ? Label.retake
+      : Label.real;
+  final findings = suspicious.isNotEmpty ? suspicious : missing;
 
   return Verdict(
-    label: hardFails.isNotEmpty || worstScore >= kSuspiciousAt
-        ? Label.suspicious
-        : Label.real,
-    confidence: (1 - worstScore).clamp(0.0, 1.0).toDouble(),
-    reasons: reasons,
+    label: label,
+    confidence: label == Label.retake
+        ? 0.0
+        : (1 - worstScore).clamp(0.0, 1.0).toDouble(),
+    reasons: findings.map((c) => c.reason).toList(),
     app: 'unknown',
     timingsMs: {},
   );

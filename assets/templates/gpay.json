@@ -14,12 +14,3 @@
     "transaction details"
   ]
 }
-
-
-  This file is a template for Google Pay (GPay) transaction notifications.
-  It contains the app name, display name, and markers to identify GPay notifications.
-  The markers include common phrases found in GPay transaction messages.
-  The genericMarkers section includes phrases that are commonly found in payment notifications.
-  You can use this template to create a new notification template for GPay by copying this file and modifying the markers as needed.--
-
-

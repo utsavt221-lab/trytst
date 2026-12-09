@@ -10,9 +10,11 @@ const _numberWord =
     r'twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|'
     r'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)';
 const _scaleWord = r'(?:hundred|thousand|lakh|crore)';
+const _writtenNumber =
+    '$_numberWord(?:[ -]+(?:and[ -]+)?(?:$_numberWord|$_scaleWord))*';
 final _writtenRupees = RegExp(
-  '^$_numberWord(?:[ -]+(?:and[ -]+)?(?:$_numberWord|$_scaleWord))*'
-  r' +rupees?(?: +only)?[.]?$',
+  '^(?:$_writtenNumber +rupees?|rupees? +$_writtenNumber)'
+  r'(?: +only)?[.]?$',
 );
 
 Future<List<Check>> runBasicChecks(
@@ -30,10 +32,10 @@ Future<List<Check>> runBasicChecks(
 
   const incomplete =
       r'(?:pending|processing|failed|unsuccessful|declined|cancelled|canceled|'
-      r'reversed|refunded|unpaid)';
+      r'reversed|refunded|unpaid|incomplete)';
   final hasIncompleteStatus = RegExp(
     r"(?:\bnot|n['’]t)\s+(?:yet\s+)?(?:(?:be|been)\s+)?(?:successfully\s+)?"
-    r'(?:completed|successful|success|paid|processed)\b'
+    r'(?:completed?|successful|success|succeed|paid|processed|go\s+through|received)\b'
     '|^\\s*$incomplete(?:\\s+(?:payment|transaction))?\\s*[.!]?\\s*\$'
     '|\\b(?:payment|transaction|status)\\b\\s*[:-]?\\s*'
     '(?:(?:is|was|has(?:\\s+been)?)\\s+)?(?:still\\s+)?$incomplete\\b',
@@ -53,7 +55,14 @@ Future<List<Check>> runBasicChecks(
   );
   final hasCompletedStatus =
       !hasIncompleteStatus &&
-      text.split('\n').any((line) => completion.hasMatch(line.trim()));
+      text
+          .split('\n')
+          .map((line) => line.trim())
+          .any(
+            (line) =>
+                completion.hasMatch(line) ||
+                (app == 'paytm' && line == 'money received'),
+          );
 
   return [
     Check(
@@ -62,6 +71,7 @@ Future<List<Check>> runBasicChecks(
       hasAmount
           ? 'Payment amount detected'
           : 'Payment amount not readable. Review required.',
+      needsRetake: !hasAmount,
     ),
     Check(
       'status',
@@ -71,6 +81,8 @@ Future<List<Check>> runBasicChecks(
           : hasIncompleteStatus
           ? 'Payment status indicates an incomplete payment. Review required.'
           : 'Completion status not detected. Review required.',
+      hardFail: hasIncompleteStatus,
+      needsRetake: !hasCompletedStatus && !hasIncompleteStatus,
     ),
   ];
 }

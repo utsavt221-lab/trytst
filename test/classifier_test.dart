@@ -166,4 +166,34 @@ void main() {
     const doc = OcrDoc([OcrLine('Processing payment', 0, 0.4, 1, 0.1)]);
     expect(await classifyApp(prepared, doc), 'unknown');
   });
+
+  test('Branded receipt fields take priority over the recipient app', () async {
+    for (final field in ['PhonePe Transaction ID', 'Contact PhonePe Support']) {
+      final doc = OcrDoc([
+        const OcrLine('Sent to Paytm', 0.1, 0.32, 0.8, 0.02),
+        OcrLine(field, 0.1, 0.44, 0.6, 0.02),
+      ]);
+      expect(await classifyApp(prepared, doc), 'phonepe', reason: field);
+    }
+  });
+
+  test('Recognizes the unbranded PhonePe payment summary layout', () async {
+    const doc = OcrDoc([
+      OcrLine('Share Receipt', 0.65, 0.51, 0.28, 0.02),
+      OcrLine('Payment Successful', 0.28, 0.21, 0.45, 0.02),
+      OcrLine('Split Expense', 0.67, 0.40, 0.25, 0.02),
+      OcrLine('View Details', 0.25, 0.50, 0.21, 0.02),
+    ]);
+    expect(await classifyApp(prepared, doc), 'phonepe');
+  });
+
+  test('Generic action labels alone do not identify a receipt', () async {
+    const doc = OcrDoc([
+      OcrLine('Payment Successful', 0.28, 0.21, 0.45, 0.02),
+      OcrLine('Share Receipt', 0.65, 0.32, 0.28, 0.02),
+      OcrLine('Split Expense', 0.67, 0.40, 0.25, 0.02),
+      OcrLine('View Details', 0.25, 0.51, 0.21, 0.02),
+    ]);
+    expect(await classifyApp(prepared, doc), 'unknown');
+  });
 }

@@ -4,12 +4,21 @@ enum Label { real, suspicious, retake }
 
 /// Stores the result of one security check.
 class Check {
-  const Check(this.id, this.score, this.reason, {this.hardFail = false});
+  const Check(
+    this.id,
+    this.score,
+    this.reason, {
+    this.hardFail = false,
+    this.needsRetake = false,
+  });
 
   final String id;
   final double score;
   final String reason;
   final bool hardFail;
+
+  /// The screenshot did not provide enough information to evaluate this check.
+  final bool needsRetake;
 }
 
 /// Stores the position of text detected in an image.

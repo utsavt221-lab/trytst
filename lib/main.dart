@@ -1,4 +1,6 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,7 +25,11 @@ Future<Uint8List?> _pickScreenshot() async {
     label: 'Screenshots',
     extensions: ['png', 'jpg', 'jpeg', 'webp'],
     mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
-    uniformTypeIdentifiers: ['public.png', 'public.jpeg', 'org.webmproject.webp'],
+    uniformTypeIdentifiers: [
+      'public.png',
+      'public.jpeg',
+      'org.webmproject.webp',
+    ],
   );
   final file = await openFile(acceptedTypeGroups: [images]);
   return file?.readAsBytes();
@@ -95,44 +101,56 @@ class _ScreenshotDetectorPageState extends State<ScreenshotDetectorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canScan =
+        widget.pipeline != null ||
+        (!kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS));
     return Scaffold(
       appBar: AppBar(title: const Text('UPI Screenshot Detector')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
-          children: [
-            const Text('Choose a payment screenshot to check its app, amount, and completion status.'),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                FilledButton(
-                  onPressed: _busy ? null : () => _scan(widget.pickScreenshot),
-                  child: const Text('Choose screenshot'),
-                ),
-                OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _scanSample('test_images/gpay_sample.jpeg'),
-                  child: const Text('Try Google Pay sample'),
-                ),
-                OutlinedButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _scanSample('test_images/paytm_sample.jpeg'),
-                  child: const Text('Try Paytm sample'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            if (_busy)
-              const LinearProgressIndicator(semanticsLabel: 'Checking screenshot')
-            else if (_error case final message?)
-              Semantics(liveRegion: true, child: Text(message))
-            else if (_verdict case final verdict?)
-              _VerdictDetails(verdict: verdict),
-          ],
+          children: canScan
+              ? [
+                  const Text(
+                    'Choose a payment screenshot to check its app, amount, and completion status.',
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _scan(widget.pickScreenshot),
+                        child: const Text('Choose screenshot'),
+                      ),
+                      for (final (name, asset) in const [
+                        ('Google Pay', 'test_images/gpay_sample.jpeg'),
+                        ('Paytm', 'test_images/paytm_sample.jpeg'),
+                        ('PhonePe', 'test_images/phonepe_sample.jpeg'),
+                      ])
+                        OutlinedButton(
+                          onPressed: _busy ? null : () => _scanSample(asset),
+                          child: Text('Try $name sample'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  if (_busy)
+                    const LinearProgressIndicator(
+                      semanticsLabel: 'Checking screenshot',
+                    )
+                  else if (_error case final message?)
+                    Semantics(liveRegion: true, child: Text(message))
+                  else if (_verdict case final verdict?)
+                    _VerdictDetails(verdict: verdict),
+                ]
+              : const [
+                  Text('Open the Android or iOS app to scan a screenshot.'),
+                ],
         ),
       ),
     );
@@ -157,7 +175,10 @@ class _VerdictDetails extends StatelessWidget {
       'paytm' => 'Paytm',
       _ => null,
     };
-    final details = {...verdict.reasons, for (final check in verdict.checks) check.reason};
+    final details = {
+      ...verdict.reasons,
+      for (final check in verdict.checks) check.reason,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -175,10 +196,12 @@ class _VerdictDetails extends StatelessWidget {
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: const Text('Extracted text'),
-            children: [Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: SelectableText(verdict.extractedText),
-            )],
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SelectableText(verdict.extractedText),
+              ),
+            ],
           ),
       ],
     );
