@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:fake_upi_detector/checks/basic_checks.dart';
 import 'package:fake_upi_detector/classify/app_classifier.dart';
 import 'package:fake_upi_detector/main.dart';
