@@ -5,6 +5,7 @@ import 'package:fake_upi_detector/classify/app_classifier.dart';
 import 'package:fake_upi_detector/main.dart';
 import 'package:fake_upi_detector/pipeline/pipeline.dart';
 import 'package:fake_upi_detector/pipeline/types.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,16 @@ void main() {
     expect(find.text('Choose screenshot'), findsOneWidget);
     expect(find.text('Try Google Pay sample'), findsOneWidget);
     expect(find.text('Try Paytm sample'), findsOneWidget);
-  });
+  }, variant: TargetPlatformVariant.mobile(), skip: kIsWeb);
+
+  testWidgets('Desktop directs users to the mobile scanner', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    expect(find.text('Open the Android or iOS app to scan a screenshot.'), findsOneWidget);
+    expect(find.text('Choose screenshot'), findsNothing);
+    expect(find.text('Try Google Pay sample'), findsNothing);
+    expect(find.text('Try Paytm sample'), findsNothing);
+  }, variant: TargetPlatformVariant.desktop());
 
   testWidgets(
     'A selected receipt shows its verdict and survives cancellation',

@@ -175,6 +175,9 @@ void main() {
       'Payment could not be completed',
       "Transaction wasn't successful",
       'Payment has not been processed',
+      'Payment incomplete',
+      'Transaction did not succeed',
+      "Payment didn't go through",
     ]) {
       final checks = await runBasicChecks(
         prepared,
