@@ -70,12 +70,15 @@ Future<String> classifyApp(Prepared p, OcrDoc doc) async {
     }.map(_normalize).toList()..sort((a, b) => b.length.compareTo(a.length));
     if (markers.any(headerLabels.contains)) headerApps.add(app);
     if (markers.any(footerLabels.contains)) footerApps.add(app);
-    if (markers.any(
-      (marker) =>
-          labels.contains('powered by $marker') ||
-          labels.contains('$marker transaction id') ||
-          labels.contains('contact $marker support'),
-    )) {
+    final issuerLabels = [
+      ...?(data['issuerLabels'] as List?)?.cast<String>().map(_normalize),
+      for (final marker in markers) ...[
+        'powered by $marker',
+        '$marker transaction id',
+        'contact $marker support',
+      ],
+    ];
+    if (issuerLabels.any(labels.contains)) {
       issuerApps.add(app);
     }
     final pattern = RegExp(

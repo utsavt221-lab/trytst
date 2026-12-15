@@ -170,6 +170,29 @@ void main() {
     },
   );
 
+  test('Help questions do not supply or override a payment outcome', () async {
+    final questionOnly = await runBasicChecks(
+      prepared,
+      makeDoc('Google Pay\n₹100\nPayment successful?'),
+      'gpay',
+    );
+    expect(questionOnly[1].needsRetake, isTrue);
+
+    final completed = await runBasicChecks(
+      prepared,
+      makeDoc('Google Pay\n₹100\nCompleted\nWhy is my payment pending?'),
+      'gpay',
+    );
+    expect(completed[1].score, 0);
+
+    final failed = await runBasicChecks(
+      prepared,
+      makeDoc('Google Pay\n₹100\nPayment failed. Need help?'),
+      'gpay',
+    );
+    expect(failed[1].hardFail, isTrue);
+  });
+
   test('An explicit failure takes precedence over positive text', () async {
     for (final status in [
       'Payment could not be completed',

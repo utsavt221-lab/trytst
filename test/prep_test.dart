@@ -32,6 +32,9 @@ void main() {
         pixel.r = pixel.x.isEven ? source.maxChannelValue : 0;
       }
       final prepared = await prepare(img.encodePng(source));
+      final frame = img.decodeJpg(prepared.jpeg)!;
+      final white = frame.getPixel(0, 0);
+      expect([white.r, white.g, white.b], everyElement(greaterThan(250)));
       scores.add(prepared.sharpness);
     }
     expect(scores.first, greaterThan(40));
@@ -44,5 +47,20 @@ void main() {
     final bytes = img.encodePng(img.Image(width: 10, height: 10));
     final truncated = Uint8List.sublistView(bytes, 0, 24);
     await expectLater(prepare(truncated), throwsFormatException);
+  });
+
+  test('transparent PNGs are checked as they appear to OCR', () async {
+    for (final channels in [2, 4]) {
+      final source = img.Image(width: 32, height: 32, numChannels: channels);
+      for (final pixel in source) {
+        pixel.a = pixel.x < 16 ? 255 : 0;
+      }
+
+      final prepared = await prepare(img.encodePng(source));
+      final frame = img.decodeJpg(prepared.jpeg)!;
+      expect(frame.getPixel(4, 4).luminance, lessThan(5));
+      expect(frame.getPixel(28, 4).luminance, greaterThan(250));
+      expect(prepared.sharpness, greaterThan(40), reason: '$channels channels');
+    }
   });
 }

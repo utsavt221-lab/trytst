@@ -30,6 +30,12 @@ Future<List<Check>> runBasicChecks(
       (app == 'paytm' &&
           text.split('\n').any((line) => _writtenRupees.hasMatch(line.trim())));
 
+  // OCR may include help questions on the same screen as the receipt.
+  // Keep a preceding statement, e.g. "Payment failed. Need help?".
+  final statusLines = text
+      .split(RegExp(r'\n|(?<=[.!?])\s+(?=[a-z])'))
+      .map((line) => line.trim())
+      .where((line) => !line.endsWith('?'));
   const incomplete =
       r'(?:pending|processing|failed|unsuccessful|declined|cancelled|canceled|'
       r'reversed|refunded|unpaid|incomplete)';
@@ -40,7 +46,7 @@ Future<List<Check>> runBasicChecks(
     '|\\b(?:payment|transaction|status)\\b\\s*[:-]?\\s*'
     '(?:(?:is|was|has(?:\\s+been)?)\\s+)?(?:still\\s+)?$incomplete\\b',
     multiLine: true,
-  ).hasMatch(text);
+  ).hasMatch(statusLines.join('\n'));
   // A bare outcome belongs on its own (or after the amount). A payee name
   // such as “Success Stores” can otherwise look like a successful payment.
   const outcome = r'(?:completed|successful|success|paid)\b';
@@ -55,14 +61,11 @@ Future<List<Check>> runBasicChecks(
   );
   final hasCompletedStatus =
       !hasIncompleteStatus &&
-      text
-          .split('\n')
-          .map((line) => line.trim())
-          .any(
-            (line) =>
-                completion.hasMatch(line) ||
-                (app == 'paytm' && line == 'money received'),
-          );
+      statusLines.any(
+        (line) =>
+            completion.hasMatch(line) ||
+            (app == 'paytm' && line == 'money received'),
+      );
 
   return [
     Check(

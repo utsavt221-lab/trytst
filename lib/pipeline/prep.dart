@@ -39,12 +39,31 @@ Prepared _prepareSync(Uint8List raw) {
           height: math.max(1, (src.height * scale).round()),
         );
 
+  final frame = _ocrFrame(small);
   return Prepared(
-    img.encodeJpg(small, quality: 92),
-    small.width,
-    small.height,
-    _laplacianVariance(small),
+    img.encodeJpg(frame, quality: 92),
+    frame.width,
+    frame.height,
+    _laplacianVariance(frame),
   );
+}
+
+/// Resolve grayscale and transparency before both JPEG encoding and blur detection.
+img.Image _ocrFrame(img.Image image) {
+  if (image.numChannels < 3) {
+    image = image.convert(
+      format: img.Format.uint8,
+      numChannels: image.hasAlpha ? 4 : 3,
+    );
+  }
+  if (!image.hasAlpha) return image;
+
+  final background =
+      image.backgroundColor?.convert(format: img.Format.uint8) ??
+      img.ColorRgb8(255, 255, 255);
+  final frame = img.Image(width: image.width, height: image.height)
+    ..clear(background);
+  return img.compositeImage(frame, image);
 }
 
 /// Estimates image sharpness using Laplacian variance.

@@ -59,6 +59,18 @@ void main() {
     expect(await classifyApp(prepared, doc), 'unknown');
   });
 
+  test(
+    'Google transaction ID identifies a cropped Google Pay receipt',
+    () async {
+      const doc = OcrDoc([
+        OcrLine('on Paytm', 0.38, 0.66, 0.15, 0.02),
+        OcrLine('Google transaction ID', 0.10, 0.76, 0.37, 0.02),
+      ]);
+
+      expect(await classifyApp(prepared, doc), 'gpay');
+    },
+  );
+
   test('A single Paytm UPI mention cannot outweigh Google Pay', () async {
     const doc = OcrDoc([
       OcrLine('Sender on Google Pay', 0, 0.4, 1, 0.1),
