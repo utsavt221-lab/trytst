@@ -71,6 +71,24 @@ void main() {
     },
   );
 
+  test(
+    'A Google transaction ID can share its OCR line with its value',
+    () async {
+      const doc = OcrDoc([
+        OcrLine('on Paytm', 0.38, 0.66, 0.15, 0.02),
+        OcrLine('Google transaction ID: CICAgK12', 0.1, 0.76, 0.65, 0.02),
+      ]);
+      expect(await classifyApp(prepared, doc), 'gpay');
+    },
+  );
+
+  test('A generic transaction ID with its value gives no issuer', () async {
+    const doc = OcrDoc([
+      OcrLine('UPI transaction ID: 123456789012', 0.1, 0.76, 0.65, 0.02),
+    ]);
+    expect(await classifyApp(prepared, doc), 'unknown');
+  });
+
   test('A single Paytm UPI mention cannot outweigh Google Pay', () async {
     const doc = OcrDoc([
       OcrLine('Sender on Google Pay', 0, 0.4, 1, 0.1),

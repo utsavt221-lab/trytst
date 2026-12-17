@@ -201,6 +201,9 @@ void main() {
       'Payment incomplete',
       'Transaction did not succeed',
       "Payment didn't go through",
+      'Transaction status: Failure',
+      'Payment in progress',
+      'Transaction timed out',
     ]) {
       final checks = await runBasicChecks(
         prepared,
@@ -209,6 +212,7 @@ void main() {
       );
 
       expect(checks[1].score, 0.7, reason: status);
+      expect(checks[1].hardFail, isTrue, reason: status);
       expect(checks[1].reason, contains('incomplete payment'));
     }
   });

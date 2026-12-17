@@ -8,6 +8,7 @@ import '../pipeline/types.dart';
 const _headerEndY = 0.2;
 const _footerStartY = 0.85;
 const _upiAddress = r'[\w.+-]*@[\w.-]+';
+final _transactionField = RegExp(r'^(.+ transaction id)\b');
 
 String _normalize(String text) =>
     text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
@@ -41,10 +42,11 @@ Future<String> classifyApp(Prepared p, OcrDoc doc) async {
   });
   final headerLabels = <String>{};
   final footerLabels = <String>{};
-  final labels = <String>{};
+  final issuerLabels = <String>{};
   for (final line in doc.lines) {
     final label = _normalize(line.text);
-    labels.add(label);
+    // OCR can place the transaction ID and its field name on the same line.
+    issuerLabels.add(_transactionField.firstMatch(label)?.group(1) ?? label);
     if (line.y <= _headerEndY) headerLabels.add(label);
     // Adjacent labels on the same row can have slightly different OCR boxes.
     if (line.y >= _footerStartY && line.y + line.h / 2 >= lastRowY) {
@@ -70,7 +72,7 @@ Future<String> classifyApp(Prepared p, OcrDoc doc) async {
     }.map(_normalize).toList()..sort((a, b) => b.length.compareTo(a.length));
     if (markers.any(headerLabels.contains)) headerApps.add(app);
     if (markers.any(footerLabels.contains)) footerApps.add(app);
-    final issuerLabels = [
+    final issuerMarkers = [
       ...?(data['issuerLabels'] as List?)?.cast<String>().map(_normalize),
       for (final marker in markers) ...[
         'powered by $marker',
@@ -78,7 +80,7 @@ Future<String> classifyApp(Prepared p, OcrDoc doc) async {
         'contact $marker support',
       ],
     ];
-    if (issuerLabels.any(labels.contains)) {
+    if (issuerMarkers.any(issuerLabels.contains)) {
       issuerApps.add(app);
     }
     final pattern = RegExp(

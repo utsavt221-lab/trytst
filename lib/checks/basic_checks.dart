@@ -37,8 +37,8 @@ Future<List<Check>> runBasicChecks(
       .map((line) => line.trim())
       .where((line) => !line.endsWith('?'));
   const incomplete =
-      r'(?:pending|processing|failed|unsuccessful|declined|cancelled|canceled|'
-      r'reversed|refunded|unpaid|incomplete)';
+      r'(?:pending|processing|in\s+progress|failed|failure|timed\s+out|'
+      r'unsuccessful|declined|cancelled|canceled|reversed|refunded|unpaid|incomplete)';
   final hasIncompleteStatus = RegExp(
     r"(?:\bnot|n['’]t)\s+(?:yet\s+)?(?:(?:be|been)\s+)?(?:successfully\s+)?"
     r'(?:completed?|successful|success|succeed|paid|processed|go\s+through|received)\b'
