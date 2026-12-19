@@ -111,6 +111,32 @@ void main() {
     );
   });
 
+  test('Paytm received status tolerates OCR from the adjacent icons', () async {
+    for (final label in ['(- Money Received', 'L Money Received']) {
+      final checks = await runBasicChecks(
+        prepared,
+        makeDoc('₹100\n$label'),
+        'paytm',
+      );
+      expect(checks[1].score, 0, reason: label);
+    }
+
+    for (final label in ['No money received', 'Money received?']) {
+      final checks = await runBasicChecks(
+        prepared,
+        makeDoc('₹100\n$label'),
+        'paytm',
+      );
+      expect(checks[1].needsRetake, isTrue, reason: label);
+    }
+    final failed = await runBasicChecks(
+      prepared,
+      makeDoc('₹100\n(- Money Received\nPayment failed'),
+      'paytm',
+    );
+    expect(failed[1].hardFail, isTrue);
+  });
+
   test('Paytm reference and account digits cannot supply an amount', () async {
     final checks = await runBasicChecks(
       prepared,

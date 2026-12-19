@@ -17,6 +17,9 @@ final _writtenRupees = RegExp(
   r'(?: +only)?[.]?$',
 );
 
+// Android OCR can read Paytm's back arrow as "(-" and its cash icon as "L".
+final _paytmReceived = RegExp(r'^(?:(?:←|<-?|\(-|[il])\s+)?money\s+received$');
+
 Future<List<Check>> runBasicChecks(
   Prepared prepared,
   OcrDoc doc,
@@ -64,7 +67,7 @@ Future<List<Check>> runBasicChecks(
       statusLines.any(
         (line) =>
             completion.hasMatch(line) ||
-            (app == 'paytm' && line == 'money received'),
+            (app == 'paytm' && _paytmReceived.hasMatch(line)),
       );
 
   return [
