@@ -217,6 +217,27 @@ void main() {
     expect(await classifyApp(prepared, doc), 'phonepe');
   });
 
+  test('Paytm received-money receipt has a row of Pay and View History actions',
+      () async {
+    const receipt = [
+      OcrLine('Money Received', 0.05, 0.07, 0.30, 0.02),
+      OcrLine('Money Received', 0.15, 0.31, 0.25, 0.02),
+      OcrLine('sender@paytm', 0.09, 0.56, 0.30, 0.02),
+      OcrLine('Pay', 0.12, 0.62, 0.08, 0.02),
+    ];
+    const withActions = OcrDoc([
+      ...receipt,
+      OcrLine('View History', 0.30, 0.62, 0.22, 0.02),
+    ]);
+    const withSeparateActions = OcrDoc([
+      ...receipt,
+      OcrLine('View History', 0.30, 0.74, 0.22, 0.02),
+    ]);
+
+    expect(await classifyApp(prepared, withActions), 'paytm');
+    expect(await classifyApp(prepared, withSeparateActions), 'unknown');
+  });
+
   test('Generic action labels alone do not identify a receipt', () async {
     const doc = OcrDoc([
       OcrLine('Payment Successful', 0.28, 0.21, 0.45, 0.02),

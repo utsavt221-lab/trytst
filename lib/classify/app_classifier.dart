@@ -34,6 +34,33 @@ bool _hasPhonePeSummary(List<OcrLine> lines) {
       share.y < details.y + details.h;
 }
 
+// Paytm repeats the Money Received heading in a badge above the sender's
+// side-by-side Pay and View History actions. The sender's app can vary.
+bool _hasPaytmReceivedLayout(List<OcrLine> lines) {
+  var hasHeading = false;
+  OcrLine? badge, pay, history;
+  for (final line in lines) {
+    final label = _normalize(line.text);
+    // OCR can include the back arrow or the badge icon in the same line.
+    if (label == 'money received' || label.endsWith(' money received')) {
+      if (line.y <= _headerEndY) {
+        hasHeading = true;
+      } else {
+        badge = line;
+      }
+    }
+    if (label == 'pay') pay = line;
+    if (label == 'view history') history = line;
+  }
+  if (!hasHeading || badge == null || pay == null || history == null) {
+    return false;
+  }
+  return badge.y < math.min(pay.y, history.y) &&
+      pay.x + pay.w <= history.x &&
+      pay.y < history.y + history.h &&
+      history.y < pay.y + pay.h;
+}
+
 Future<String> classifyApp(Prepared p, OcrDoc doc) async {
   // Only the last text row in the footer can override other app mentions.
   // OCR blocks may be returned out of visual order.
@@ -107,5 +134,6 @@ Future<String> classifyApp(Prepared p, OcrDoc doc) async {
     if (apps.isNotEmpty) return apps.length == 1 ? apps.single : 'unknown';
   }
   if (_hasPhonePeSummary(doc.lines)) return 'phonepe';
+  if (_hasPaytmReceivedLayout(doc.lines)) return 'paytm';
   return tied ? 'unknown' : bestApp;
 }
